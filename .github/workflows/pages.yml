@@ -29,6 +29,39 @@ jobs:
               if '</head>' in s:
                   p.write_text(s.replace('</head>', '<style>'+css+'</style></head>'))
           PY
+      - name: Simplify Japanese studio layout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('web/ja/index.html')
+          s = p.read_text()
+          start = s.index('    <section class="card" id="model-card"')
+          end = s.index('    <section class="card" id="text-card"')
+          model = s[start:end]
+          s = s[:start]+s[end:]
+          start = s.index('    <section class="card" id="voice-card"')
+          end = s.index('    <section class="card" id="output-card"')
+          voice = s[start:end]
+          s = s[:start]+s[end:]
+          start = s.index('  <section class="info" id="how"')
+          pos = s.rfind('</div>', 0, start)
+          s = s[:pos]+'<details class="joshu-settings" open><summary>音声・モデル設定</summary>'+model+voice+'</details>\n'+s[pos:]
+          css = '''
+          .hero .lead,.hero .badges,.hero .cta,.step,#how,#faq,#tags-fold,#voice-record{display:none!important}
+          .hero{padding:12px 0!important;background:transparent!important}
+          .hero h1{font-size:26px!important;margin:0!important}
+          .layout{display:flex!important;flex-direction:column!important;gap:12px!important;max-width:640px;margin:auto}
+          .layout>.card,.joshu-settings>.card{padding:16px!important;margin:0!important;width:auto!important}
+          .joshu-settings{border:1px solid #e8e2ef;border-radius:16px;background:white;padding:12px;color:#28243b}
+          .joshu-settings>summary{font-weight:600;padding:8px;cursor:pointer}
+          .joshu-settings>.card{margin-top:12px!important}
+          #text{min-height:130px}
+          .button.primary{background:#7556b4!important;color:white!important}
+          .button.primary span{color:white!important}
+          '''
+          s = s.replace('</head>','<style>'+css+'</style></head>')
+          p.write_text(s)
+          PY
       - name: Install Emscripten
         run: |
           git clone --depth 1 --branch "$EMSDK_VERSION" https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
