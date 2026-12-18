@@ -62,6 +62,23 @@ jobs:
           s = s.replace('</head>','<style>'+css+'</style></head>')
           p.write_text(s)
           PY
+      - name: Fix text contrast
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('web/ja/index.html')
+          s = p.read_text()
+          css = '''
+          html body, body main, body section, body article, body details, body header, body footer {color:#252035!important}
+          body :is(h1,h2,h3,h4,p,label,legend,summary,small,span,li,dt,dd,strong,a){color:#252035!important;-webkit-text-fill-color:currentColor!important}
+          body :is(input,textarea,select,option){color:#252035!important;-webkit-text-fill-color:#252035!important;background:#fff!important;opacity:1!important;caret-color:#252035!important}
+          body :is(input,textarea)::placeholder{color:#766e83!important;-webkit-text-fill-color:#766e83!important;opacity:1!important}
+          body button{background:#eee8f7!important;color:#302344!important;-webkit-text-fill-color:currentColor!important}
+          body button :is(span,strong,small){color:inherit!important}
+          body button:is(.primary,[class*="primary"]){background:#67469f!important;color:#fff!important}
+          '''
+          p.write_text(s.replace('</head>','<style>'+css+'</style></head>'))
+          PY
       - name: Install Emscripten
         run: |
           git clone --depth 1 --branch "$EMSDK_VERSION" https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
