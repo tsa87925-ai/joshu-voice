@@ -19,6 +19,32 @@ jobs:
       - uses: actions/checkout@v5
       - name: Extract source
         run: unzip -o Joshu-Private-Voice-Web.zip -x '.github/*' README.md
+      - name: Enable safer long-form generation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('web/src/main.ts')
+          s=p.read_text()
+          old='const chunks: Chunk[] = settings.split ? splitText(text, settings.pause) : [{ text, pause: 0 }];'
+          assert s.count(old)==1
+          s=s.replace(old, '''const chunks: Chunk[] = settings.split || text.length > 60 ? splitText(text, settings.pause, 45) : [{ text, pause: 0 }];
+          for (let j = 0; j < chunks.length; j++) {
+            if (chunks[j].text.length <= 90) continue;
+            const smaller = splitAgain(chunks[j], settings.pause);
+            if (smaller.length > 1 && smaller.every(p => p.text.length < chunks[j].text.length)) {
+              chunks.splice(j, 1, ...smaller);
+              j--;
+            }
+          }''')
+          assert s.count('if (settings.stream) {')==1
+          s=s.replace('if (settings.stream) {','if (settings.stream && text.length <= 180) {')
+          p.write_text(s)
+          p=Path('web/src/i18n/ja.json')
+          s=p.read_text()
+          s=s.replace('長いテキストを文ごとに分ける','長文を自動分割・結合する（長文では常に有効）')
+          s=s.replace('生成しながら再生する','生成しながら再生する（長文は完成後に再生）')
+          p.write_text(s)
+          PY
       - name: Install Emscripten
         run: |
           git clone --depth 1 --branch "$EMSDK_VERSION" https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
