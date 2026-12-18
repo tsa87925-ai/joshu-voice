@@ -45,6 +45,23 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Fix input visibility without changing engine or layout
+        working-directory: web
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('dist/ja/index.html')
+          s=p.read_text()
+          def fix(m):
+              tag=re.sub(r'\sstyle="[^"]*"', '', m.group(0))
+              return tag[:-1]+' style="color:#111!important;-webkit-text-fill-color:#111!important;background:#fff!important;opacity:1!important;font-size:18px!important;caret-color:#111!important;">'
+          s,n=re.subn(r'<textarea\b[^>]*>',fix,s,flags=re.I)
+          assert n>0
+          p.write_text(s)
+          Path('dist/ja/input-fixed.html').write_text(s)
+          print('Verified textarea patch:',n)
+          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: web/dist
