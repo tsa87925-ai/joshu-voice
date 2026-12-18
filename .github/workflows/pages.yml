@@ -105,6 +105,16 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Ensure final HTML contrast and refresh cache
+        working-directory: web
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          css = '<style>html body textarea,html body input:not([type=checkbox]):not([type=radio]),html body select{color:#171717!important;-webkit-text-fill-color:#171717!important;background:#ffffff!important;opacity:1!important;caret-color:#171717!important;font-size:18px!important}html body textarea::placeholder{color:#666!important;-webkit-text-fill-color:#666!important}</style>'
+          for p in Path('dist').rglob('*.html'):
+              s=p.read_text()
+              p.write_text(s.replace('</head>',css+'</head>'))
+          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: web/dist
