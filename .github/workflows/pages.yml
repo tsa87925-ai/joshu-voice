@@ -115,6 +115,23 @@ jobs:
               s=p.read_text()
               p.write_text(s.replace('</head>',css+'</head>'))
           PY
+      - name: Publish cache-independent Japanese entry
+        working-directory: web
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('dist/ja/index.html')
+          s=p.read_text()
+          import re
+          def fix(m):
+              tag=m.group(0)
+              tag=re.sub(r'\sstyle="[^"]*"', '', tag)
+              return tag[:-1]+' style="color:#111!important;-webkit-text-fill-color:#111!important;background:#fff!important;opacity:1!important;font-size:18px!important;caret-color:#111!important;">'
+          s,n=re.subn(r'<textarea\b[^>]*>',fix,s,flags=re.I)
+          assert n>0, 'No textarea found'
+          Path('dist/ja/studio.html').write_text(s)
+          print('Patched textarea count:',n)
+          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: web/dist
