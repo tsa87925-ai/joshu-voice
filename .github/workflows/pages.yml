@@ -62,6 +62,17 @@ jobs:
           Path('dist/ja/input-fixed.html').write_text(s)
           print('Verified textarea patch:',n)
           PY
+      - name: Repair theme and preserve runtime
+        working-directory: web
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('dist/ja/index.html')
+          s=p.read_text()
+          css="""<style id="joshu-repair">:root{color-scheme:light!important}html body{background:#faf8fc!important;color:#222!important}body :is(section,article,header,footer,nav,details,.card,.panel){background:#fff!important;color:#222!important}body :is(h1,h2,h3,h4,p,label,summary,small,span,legend,li){color:inherit!important;-webkit-text-fill-color:currentColor!important}body :is(input,textarea,select,option){background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;caret-color:#111!important}body button{background:#eee8f7!important;color:#222!important;-webkit-text-fill-color:currentColor!important}body button.primary{background:#67469f!important;color:white!important}body textarea{font-size:18px!important}</style>"""
+          assert '</head>' in s
+          p.write_text(s.replace('</head>',css+'</head>'))
+          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: web/dist
